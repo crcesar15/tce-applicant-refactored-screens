@@ -2,6 +2,23 @@
 
 Identificar la pantalla y el control por UUID en la ficha. Leer primero `contentVue` y `handlerVue` del export: la acción visible puede pertenecer a otro control (el pie de 252), a un slot (255) o al componente (267).
 
+## Del pedido de cambio a la guía de implementación
+
+1. **Definir el cambio.** Indicar la pantalla, qué se quiere ver o hacer, qué comportamiento debe conservarse y con qué escenario se revisará. Si ya hay una maqueta, usarla como referencia visual. El agente ubica los controles por UUID en `exported_screens.txt`, consulta `main.md`, `components.md` y `tests.md` de la pantalla, y revisa el código de PLG vía `PLG_PATH` si necesita confirmar cómo funciona una extensión.
+2. **Preparar y revisar una versión local.** Guardar la propuesta en `versions/<nombre>/` dentro de la carpeta de la pantalla. Comparar el original y la propuesta con el mismo escenario: mismos datos sintéticos, parámetros de URL y respuestas simuladas. Revisar la vista, los cambios en los datos, el último `submit` y el registro cuando correspondan. Esa comparación es la base de la aprobación.
+3. **Convertir el modelo aprobado en instrucciones.** Comparar la versión aprobada con el export de referencia. Junto al código de la versión, entregar `implementation.md` con los cambios en orden y su destino: control en Designer, `Uses`, componente personalizado o paso del proceso, según corresponda. Si algo solo existe en el laboratorio, identificarlo como tal y señalar qué falta para llevarlo a ProcessMaker.
+4. **Verificar y entregar.** Ejecutar `npm test` y `npm run test:browser`. Indicar qué se verificó localmente y qué queda por comprobar en Designer, Live Preview o el flujo. El laboratorio conserva el export original, usa `package-plg` de solo lectura y no escribe en ProcessMaker.
+
+### Qué debe decir `implementation.md`
+
+- **Referencia:** nombre y UUID de la pantalla, commit del export, versión aprobada y escenario de revisión.
+- **Por cada cambio:** UUID y nombre del control, o identificador del componente o paso si el destino está fuera de la pantalla. Indicar la propiedad o símbolo exacto (`contentVue`, `handlerVue`, `configuration(defaults)`, `Uses`, etc.), qué se reemplaza o agrega y el fragmento final o el archivo concreto que se debe aplicar. Si hay una dependencia, indicar dónde registrarla y en qué orden.
+- **Contrato y comprobación:** indicar qué campos, eventos y acciones se conservan o cambian. Para cada prueba, anotar escenario, acción y resultado esperado; distinguir el aviso en pantalla, la emisión de `submit`, el resultado simulado y la validación real pendiente.
+
+**Ejemplo:** si se aprueba exigir un archivo antes de **Continue** en 252, el destino es el control del pie `57e03e01-9409-4729-a4f1-e8c3393bb156`. La guía señalaría dos cambios: ajustar el estado del botón en `contentVue` y comprobar `file_upload` y la selección de College en `handlerVue → continueButton()` antes de emitir `submit()`. La comprobación local incluye el caso sin archivo (sin `submit`) y el caso válido (envío y dos opciones de continuación simuladas).
+
+La carpeta por versión y su selección independiente del escenario son el flujo propuesto. El visualizador actual ejecuta el original y los overrides descritos abajo; todavía no carga versiones desde `versions/`.
+
 ## Puntos de extensión del runtime
 
 1. **Pantalla:** usar bindings, props, eventos, slots, CSS acotado al control y reglas de visibilidad para cambios locales. Revisar qué espera el siguiente script antes de quitar un campo o acción.
