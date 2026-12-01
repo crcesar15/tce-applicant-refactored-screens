@@ -1,0 +1,16 @@
+{
+  "name": "tce-screen-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node preview/cli.mjs dev",
+    "build": "node preview/cli.mjs build",
+    "preview": "node preview/cli.mjs preview",
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node tests/browser.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
