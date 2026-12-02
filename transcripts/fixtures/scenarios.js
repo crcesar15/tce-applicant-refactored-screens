@@ -43,6 +43,10 @@ export function revision(caseIndex = 0, changes = {}) {
 export const transcriptScenarios = {
   252: [
     { id: 'upload', title: 'Subida correcta', data: emptyUpload, guide: 'Usa el PDF sintético, elige College y pulsa Continue para generar dos casos simulados.' },
+    {
+      id: 'review', title: 'Comparar · resumen-compacto', data: emptyUpload, variant: 'resumen-compacto',
+      guide: 'Adjunta el PDF sintético para ver Official / Unofficial a la izquierda del tipo. En Entrada, desactiva el override y aplica para comparar con el mismo PDF.',
+    },
     { id: 'upload-error', title: 'Subida rechazada por API', data: emptyUpload, mocks: { uploadError: true }, guide: 'Sube el PDF sintético y comprueba el aviso y que file_upload se limpia.' },
     { id: 'upload-abort', title: 'Subida cancelada', data: emptyUpload, mocks: { uploadAbort: true }, guide: 'Adjunta el PDF sintético. La cancelación limpia el archivo y aparece en el registro sin alerta de rechazo.' },
     { id: 'upload-no-file', title: 'Tipo sin archivo', data: typeWithoutFile, guide: 'Pulsa Continue. El handler actual envía datos sin archivo; el flujo simulado señala el faltante.' },

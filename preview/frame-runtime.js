@@ -8,6 +8,7 @@ import '@plg/style.css';
 import VueComponentPreview from '@plg/components/screen-builder/freeEditor/VueComponentPreview.vue';
 import { ensureScreenComponentRegistry } from '@plg/componentsDesigner/customComponents';
 import UploadTranscript from '@plg/screens/UploadTranscript/uploadTranscript.vue';
+import CompactUploadTranscript from '../transcripts/screens/01-upload-transcript/versions/resumen-compacto/CompactUploadTranscript.vue';
 import CollegeTranscript from '@plg/projects/collegev2.0/transcript/CollegeTranscript.vue';
 import SelectTranscriptCollege from '@plg/projects/collegev2.0/selectTranscriptCollege/SelectTranscriptCollege.vue';
 import CoursesSelectionCollege from '@plg/projects/collegev2.0/coursesSelectionCollege/CoursesSelectionCollege.vue';
@@ -20,7 +21,7 @@ import { handlerWithVariant, preselectStudentHandler, requireUploadHandler } fro
 import { walkItems } from './export.mjs';
 
 const components = {
-  UploadTranscript, CollegeTranscript, SelectTranscriptCollege, CoursesSelectionCollege, CollegeCourseEvaluation,
+  UploadTranscript, CompactUploadTranscript, CollegeTranscript, SelectTranscriptCollege, CoursesSelectionCollege, CollegeCourseEvaluation,
   StudentCourseReviewCollege, CollegeDepartmentCourseReview, CollegeTcoCourseReview, CollegeSubmitReviewedCourses,
 };
 
@@ -47,6 +48,7 @@ function visible(expression, data) {
 }
 
 export function mount({ screen, mode, state, variant, pdfUrl, notify, logNavigate }) {
+  const compactUpload = screen.id === 252 && variant === 'resumen-compacto';
   if (mode === 'screen') ensureScreenComponentRegistry();
   if (mode === 'screen') ensureDefaults(state.data, screen.pages);
 
@@ -63,8 +65,17 @@ export function mount({ screen, mode, state, variant, pdfUrl, notify, logNavigat
     const key = uuid;
     switch (component) {
       case 'VueComponentRenderTemplate': {
-        let handlerVue = config.handlerVue;
-        if (variant === 'require-upload' && uuid === '57e03e01-9409-4729-a4f1-e8c3393bb156') {
+        let { contentVue, handlerVue } = config;
+        if (compactUpload && uuid === screen.controlUuid) {
+          contentVue = "<CompactUploadTranscript v-model='data' />";
+        } else if (compactUpload && uuid === '0539abd4-f9c1-453c-9cf4-7123e87ddba6') {
+          const showList = 'v-if="showHighSchool || showMilitary"';
+          const listIntro = ' Transcripts from the following are accepted:';
+          contentVue = contentVue
+            .replace('\n<li>Colleges</li>', '')
+            .replace(listIntro, `<span ${showList}>${listIntro}</span>`)
+            .replace('<ul ', `<ul ${showList} `);
+        } else if (variant === 'require-upload' && uuid === '57e03e01-9409-4729-a4f1-e8c3393bb156') {
           handlerVue = requireUploadHandler;
         } else if (variant && uuid === screen.controlUuid) {
           handlerVue = variant === 'preselect-student' ? preselectStudentHandler(handlerVue) : handlerWithVariant(handlerVue);
@@ -74,6 +85,7 @@ export function mount({ screen, mode, state, variant, pdfUrl, notify, logNavigat
           attrs: { 'transient-data': state.data },
           props: {
             ...config,
+            contentVue,
             handlerVue,
           },
           on: { submit: emitSubmit },
@@ -146,7 +158,7 @@ export function mount({ screen, mode, state, variant, pdfUrl, notify, logNavigat
       };
       on.cancel = () => notify('log', { type: 'Evento', message: 'cancel' });
     }
-    return h(components[screen.component], { props, attrs, on });
+    return h(compactUpload ? CompactUploadTranscript : components[screen.component], { props, attrs, on });
   }
 
   new Vue({

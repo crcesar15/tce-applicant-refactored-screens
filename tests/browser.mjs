@@ -114,6 +114,61 @@ try {
   await expect(await registry()).not.toContainText('Submit');
   console.log('✓ Subida, rechazo de API y separación por institución');
 
+  const attachPdf = () => page.getByRole('button', { name: 'Adjuntar PDF sintético' }).click();
+  const statusSelect = frame.getByTestId('transcriptStatus');
+  const typeSelect = frame.getByTestId('seeModel');
+  const continueUpload = async () => {
+    await typeSelect.getByText('Select a type').click();
+    await typeSelect.getByText('College', { exact: true }).click();
+    await frame.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(page.getByRole('button', { name: /4101.*Example College/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /4102.*Sample University/ })).toBeVisible();
+    return submitData();
+  };
+
+  await open(252, 'review');
+  await page.getByLabel('Aplicar override del escenario').uncheck();
+  await page.getByRole('button', { name: 'Aplicar y reiniciar' }).click();
+  await mounted();
+  await expect(frame.getByText('Colleges', { exact: true })).toBeVisible();
+  await attachPdf();
+  await expect(statusSelect).toHaveCount(0);
+  const originalUpload = await continueUpload();
+  assert.equal(originalUpload.file_upload, 501);
+  assert.equal(originalUpload.documentType, '0');
+
+  for (const status of ['Official', 'Unofficial', null]) {
+    await open(252, 'review');
+    await expect(frame.getByRole('heading', { name: "Upload Student's Transcript" })).toBeVisible();
+    await expect(frame.getByText('Colleges', { exact: true })).toHaveCount(0);
+    await expect(frame.getByText('Transcripts from the following are accepted:', { exact: false })).toHaveCount(0);
+    await expect(statusSelect).toHaveCount(0);
+    await attachPdf();
+    await expect(statusSelect).toHaveText('Select status');
+    const statusBox = await statusSelect.locator('[aria-haspopup]').boundingBox();
+    const typeBox = await typeSelect.locator('[aria-haspopup]').boundingBox();
+    assert.ok(statusBox.x + statusBox.width <= typeBox.x && statusBox.y === typeBox.y,
+      'Select status aparece a la izquierda de Select a type');
+
+    if (status) {
+      await statusSelect.getByText('Select status').click();
+      await statusSelect.getByText(status, { exact: true }).click();
+    }
+    assert.deepEqual(await continueUpload(), status ? { ...originalUpload, transcriptStatus: status } : originalUpload);
+    if (status === 'Official') {
+      await frame.getByTitle('Hide Document').click();
+      await expect(frame.getByTitle('PDF local cargado')).toHaveCount(0);
+      await frame.getByTitle('View Document').click();
+      await expect(frame.getByTitle('PDF local cargado')).toBeVisible();
+      await frame.getByTitle('Remove file').click();
+      await expect(statusSelect).toHaveCount(0);
+      await page.getByRole('button', { name: 'Entrada', exact: true }).click();
+      await attachPdf();
+      await expect(statusSelect).toHaveText('Select status');
+    }
+  }
+  console.log('✓ Review en 252: original, Official, Unofficial y sin estado');
+
   await open(255, 'season');
   await frame.getByLabel('Season for CS 101').selectOption('fall');
   for (const [subject, season] of [['CS 222', 'winter'], ['CS 333', null]]) {
